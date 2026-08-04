@@ -213,37 +213,38 @@ part of the verification gate below.
 ### Hard verification gate
 
 `services/email_verification.py::verify_email_deliverable()` adds the missing layer: a
-real SMTP RCPT-TO probe (connects to the domain's actual mail server, asks whether the
-specific mailbox would accept mail, disconnects before DATA — no message is ever sent).
-Fails closed on every ambiguity: no MX, connection refused, timeout, non-250 response, or
-a **catch-all domain** (detected by also probing a random nonexistent local-part at the
-same domain — if that gets accepted too, the domain accepts everything and a "pass" for
-the real address proves nothing).
+real mailbox-existence check before every send. Fails closed on every ambiguity: API/
+network failure, `undeliverable`/`risky`/`unknown` result, or a **catch-all domain**
+(Kickbox's `accept_all` flag — if the domain accepts mail for any local-part, a
+"deliverable" result for one specific address proves nothing).
 
-**Honest limitation, found via direct evidence, not assumed:** RCPT-TO verification is a
-real improvement over MX-only, but it isn't a perfect predictor. Testing 3 real bounced
-addresses from the autopsy directly: `info@texasqualityplumbing.com` correctly failed
-(`smtp_unreachable` — connection actively refused), `info@colonyac.com` correctly failed
-(`catch_all_domain`), but `support@zoomdrain.com` came back `verified=True`. Some
-receiving mail servers accept RCPT TO for any recipient and only reject later (during or
-after DATA, sometimes via content-based filtering) — a real gap no live RCPT probe closes
-without a paid deliverability API. Still a large, real improvement: the gate would have
-caught roughly 2 of the 3 categories of failure this specific bounce batch showed.
+**Originally an SMTP RCPT-TO probe, replaced 2026-08-04 after a real production
+incident.** The first version connected directly to each domain's mail server on port 25.
+Testing 3 real bounced addresses from the autopsy directly: `info@texasqualityplumbing.com`
+correctly failed (`smtp_unreachable`), `info@colonyac.com` correctly failed
+(`catch_all_domain`), but `support@zoomdrain.com` came back `verified=True` — a real gap,
+since some servers accept RCPT TO for any recipient and only reject later. Then, once
+deployed to Railway: **every single verification attempt failed** with
+`smtp_unreachable: [Errno 101] Network is unreachable` or a timeout — Railway blocks raw
+outbound port 25. Because this fails closed by design, a blocked port and a genuinely bad
+address produce an identical result from inside the module, so this silently zeroed out
+real send volume for a full week (2026-07-28 through 2026-08-04) before it was caught via
+`action_log`/`outreach_prospects` review, not a crash or an alert.
+
+Replaced with [Kickbox](https://kickbox.com)'s HTTPS verification API — same principle as
+sending via Resend's API instead of raw SMTP, so it isn't subject to the port-25 block.
+Picked over ZeroBounce/NeverBounce/AbstractAPI for the volume this app actually sends at:
+pay-as-you-go with no subscription ($5 minimum for 500 verifications, only charged for
+definitive results), versus a $39 minimum buy-in (ZeroBounce), non-renewing one-time
+credits (NeverBounce), or a $17/mo subscription for a 100/mo cap (AbstractAPI). Requires
+`KICKBOX_API_KEY` — see `.env.example`.
 
 Wired into both `job_send_next_queued` and `job_process_followups` — verification (and a
 fresh catch-all/reachability check) now runs before every initial send *and* every
 follow-up, closing the re-bounce gap. Same fail-closed pattern as the
 `OUTREACH_SENDING_ENABLED` kill switch: no code path turns an error or an inconclusive
-result into a pass.
-
-**Forced-failure proof** (temporary test prospect against production, cleaned up after):
-```
-[12:35:56] verification refused — Colonyac → info@texasqualityplumbing.com
-  [smtp_unreachable: [WinError 10061] No connection could be made because the target
-  machine actively refused it, confidence=low, min required=high]
-```
-Prospect status became `verification_failed`; `OutreachActivity` row count before/after
-the run: unchanged (567 -> 567) — zero send record created, confirming no fallback path.
+result into a pass — including a missing/invalid `KICKBOX_API_KEY`, which returns
+`verified=False`, not a bypass.
 
 ### Confidence scoring
 
@@ -284,6 +285,7 @@ the upgraded `_scrape_contact_email` automatically.
 | Variable | Required? | Default | Notes |
 |---|---|---|---|
 | `OUTREACH_MIN_CONFIDENCE_TIER` | No | `high` | `low`\|`medium`\|`high` — minimum tier allowed to send |
+| `KICKBOX_API_KEY` | Yes (for real verification) | — | Missing/unset fails closed (`verified=False`, never a bypass) — see "Hard verification gate" |
 
 ### Targeting strategy rebuild (2026-07-22)
 

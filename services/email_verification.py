@@ -5,33 +5,36 @@ Root-cause fix for the 22.6% outreach bounce rate: the pipeline's only
 pre-send check was an MX-record lookup (does the domain have a mail
 server at all), which cannot tell "domain has mail" from "this
 specific mailbox exists." verify_email_deliverable() adds a real
-SMTP-level check (RCPT TO probe, no message actually sent) as the
-missing signal.
+mailbox-existence check as the missing signal.
 
 Fails CLOSED by design, matching the outreach kill-switch pattern:
-any timeout, connection error, blocked port, or ambiguous response
-(catch-all domain) returns verified=False. There is no code path
-where an error or an inconclusive result becomes a pass.
+any timeout, connection error, or ambiguous response (catch-all
+domain) returns verified=False. There is no code path where an error
+or an inconclusive result becomes a pass.
 
-NOTE ON FEASIBILITY: outbound SMTP (port 25) is blocked by many cloud
-hosts, including some Railway environments. This module cannot assert
-in advance whether Railway's network allows it — see the README
-"Contact Discovery Rebuild" section for the real production log
-evidence of what actually happened once this shipped. If port 25 is
-blocked, every verification attempt fails closed (verified=False),
-which still correctly blocks sending — it just means every address
-needs a different verification path (a paid SMTP-check API) to ever
-pass, which is a real limitation to resolve with Tommy, not something
-to route around here.
+HISTORY: originally implemented as a raw SMTP RCPT-TO probe (see git
+history) — connect directly to the domain's mail server on port 25
+and ask whether the mailbox would accept mail. Confirmed in
+production (2026-07-28 through 2026-08-04) that Railway blocks
+outbound port 25: every single probe failed with
+`smtp_unreachable: [Errno 101] Network is unreachable` or a timeout,
+which silently zeroed out real send volume for a week (same fail-
+closed design, just triggered by the network instead of a bad
+address — the two look identical from inside this module, which is
+why it went unnoticed). Replaced with Kickbox's HTTPS verification
+API (https://api.kickbox.com) — same principle as sending via
+Resend's API instead of raw SMTP, so it isn't subject to Railway's
+port-25 block. Requires `KICKBOX_API_KEY`; see .env.example.
 """
 from __future__ import annotations
 
-import smtplib
-import socket
-import uuid
+import os
 from typing import Any, Dict, Optional
 
-import dns.resolver
+import httpx
+
+KICKBOX_API_KEY = os.getenv("KICKBOX_API_KEY", "").strip()
+KICKBOX_TIMEOUT_SECONDS = 15
 
 # Role-based local parts — same list the outreach engine already uses
 # to classify direct vs. generic (see app.py::_GENERIC_LOCAL), kept
@@ -48,74 +51,61 @@ _ROLE_LOCALPARTS = frozenset({
 })
 
 
-def _get_mx_host(domain: str) -> Optional[str]:
-    try:
-        answers = dns.resolver.resolve(domain, "MX", lifetime=8)
-        best = min(answers, key=lambda r: r.preference)
-        return str(best.exchange).rstrip(".")
-    except Exception:
-        return None
-
-
-def verify_email_deliverable(email: str, timeout: int = 10) -> Dict[str, Any]:
+def verify_email_deliverable(email: str, timeout: int = KICKBOX_TIMEOUT_SECONDS) -> Dict[str, Any]:
     """
-    Real mailbox-existence check via SMTP RCPT TO — no message is
-    actually sent (the SMTP session is aborted after RCPT, before DATA).
-    Returns {"verified": bool, "reason": str, "method": str}.
+    Real mailbox-existence check via Kickbox's HTTPS API (no raw SMTP —
+    Railway blocks outbound port 25, see module docstring). Returns
+    {"verified": bool, "reason": str, "method": str, "sendex": float|None}.
 
     verified=True requires ALL of:
-      - the domain has an MX record
-      - the SMTP server is reachable and speaks the protocol
-      - RCPT TO for the real address gets a clean 250
-      - RCPT TO for a random nonexistent address at the SAME domain
-        gets REJECTED (proves the server isn't a catch-all that
-        accepts everything, which would make the first check meaningless)
+      - the Kickbox API call itself succeeded (success=true)
+      - result == "deliverable"
+      - accept_all is false (a catch-all domain accepts everything,
+        which makes a "deliverable" result for one specific address
+        meaningless — same reasoning the old SMTP probe used its
+        second RCPT TO for)
 
-    Anything else — no MX, connection refused, timeout, non-250
-    response, or a catch-all domain — returns verified=False. Fails
-    closed, never open, on ambiguity.
+    Anything else — API/network failure, result in
+    {"undeliverable","risky","unknown"}, or accept_all=true — returns
+    verified=False. Fails closed, never open, on ambiguity. No API
+    key configured is treated the same as any other failure to reach
+    the verifier: verified=False, not a bypass.
     """
     if not email or "@" not in email:
         return {"verified": False, "reason": "invalid_syntax", "method": "syntax"}
 
-    domain = email.rsplit("@", 1)[-1].strip().lower()
-    if not domain:
-        return {"verified": False, "reason": "invalid_syntax", "method": "syntax"}
+    if not KICKBOX_API_KEY:
+        return {"verified": False, "reason": "kickbox_api_key_not_set", "method": "kickbox"}
 
-    mx_host = _get_mx_host(domain)
-    if not mx_host:
-        return {"verified": False, "reason": "no_mx_record", "method": "mx"}
-
-    probe_from = "verify-probe@duding.ai"
-    fake_address = f"nonexistent-probe-{uuid.uuid4().hex[:12]}@{domain}"
-
-    smtp = None
     try:
-        smtp = smtplib.SMTP(timeout=timeout)
-        smtp.connect(mx_host, 25)
-        smtp.helo("duding.ai")
-        smtp.mail(probe_from)
-
-        code_real, _ = smtp.rcpt(email)
-        code_fake, _ = smtp.rcpt(fake_address)
-    except (socket.timeout, socket.gaierror, ConnectionRefusedError, OSError) as exc:
-        return {"verified": False, "reason": f"smtp_unreachable: {exc}", "method": "smtp"}
-    except smtplib.SMTPException as exc:
-        return {"verified": False, "reason": f"smtp_error: {exc}", "method": "smtp"}
+        r = httpx.get(
+            "https://api.kickbox.com/v2/verify",
+            params={"email": email, "apikey": KICKBOX_API_KEY},
+            timeout=timeout,
+        )
     except Exception as exc:
-        return {"verified": False, "reason": f"unexpected_error: {exc}", "method": "smtp"}
-    finally:
-        if smtp is not None:
-            try:
-                smtp.quit()
-            except Exception:
-                pass
+        return {"verified": False, "reason": f"kickbox_unreachable: {exc}", "method": "kickbox"}
 
-    if code_fake == 250:
-        return {"verified": False, "reason": "catch_all_domain", "method": "smtp"}
-    if code_real == 250:
-        return {"verified": True, "reason": "smtp_accept", "method": "smtp"}
-    return {"verified": False, "reason": f"smtp_rejected_{code_real}", "method": "smtp"}
+    if r.status_code != 200:
+        return {"verified": False, "reason": f"kickbox_http_{r.status_code}", "method": "kickbox"}
+
+    data = r.json()
+    if not data.get("success"):
+        return {"verified": False, "reason": f"kickbox_api_error: {data.get('message', 'unknown')}", "method": "kickbox"}
+
+    sendex = data.get("sendex")
+    result = data.get("result")
+
+    if data.get("accept_all"):
+        return {"verified": False, "reason": "catch_all_domain", "method": "kickbox", "sendex": sendex}
+    if result == "deliverable":
+        return {"verified": True, "reason": "kickbox_deliverable", "method": "kickbox", "sendex": sendex}
+    return {
+        "verified": False,
+        "reason": f"kickbox_{result}: {data.get('reason', 'no_reason')}",
+        "method": "kickbox",
+        "sendex": sendex,
+    }
 
 
 def score_confidence(email: str, email_quality: Optional[str], verification: Dict[str, Any]) -> Dict[str, Any]:
@@ -149,7 +139,7 @@ def score_confidence(email: str, email_quality: Optional[str], verification: Dic
 
     if verification.get("verified"):
         score += 40
-        reasons.append("+40 verification: SMTP accept")
+        reasons.append("+40 verification: Kickbox deliverable")
     elif verification.get("reason") == "catch_all_domain":
         score += 10
         reasons.append("+10 verification: catch-all domain (inconclusive, not a pass)")
