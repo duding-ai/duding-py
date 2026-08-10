@@ -31,6 +31,7 @@ from fastapi.responses import (
     RedirectResponse,
     StreamingResponse,
     JSONResponse,
+    PlainTextResponse,
 )
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -89,6 +90,11 @@ app = FastAPI()
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/tiktokiK8PqCQZ0vSp5KACZcHx5gKAfr4fxJ0p.txt")
+async def tiktok_site_verification():
+    return PlainTextResponse("tiktok-developers-site-verification=iK8PqCQZ0vSp5KACZcHx5gKAfr4fxJ0p")
 
 
 from fastapi.middleware.cors import CORSMiddleware
