@@ -7,7 +7,7 @@ must never slow down or break the visitor's form submission.
 Env vars (read at call time):
   DISCORD_BOT_TOKEN          bot token (same one services/discord.py uses)
   DISCORD_CHANNEL_ID         channel to post in
-  DISCORD_LEADS_CHANNEL_ID   OPTIONAL. If set it wins over DISCORD_CHANNEL_ID, so
+  DISCORD_LEADS_CHANNEL_ID   REQUIRED for alerts. DISCORD_CHANNEL_ID is never used, so
                              lead alerts can go to a private channel instead of
                              the channel the CHKD community bot already uses.
 
@@ -67,12 +67,12 @@ def post_lead_alert(name, business, score, tier) -> bool:
     """
     try:
         token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
-        channel_id = (
-            os.getenv("DISCORD_LEADS_CHANNEL_ID", "").strip()
-            or os.getenv("DISCORD_CHANNEL_ID", "").strip()
-        )
+        # Dedicated private channel ONLY. Never fall back to DISCORD_CHANNEL_ID:
+        # that is the public Get CHKD community channel, and Duding must never
+        # be visibly tied to it.
+        channel_id = os.getenv("DISCORD_LEADS_CHANNEL_ID", "").strip()
         if not token or not channel_id:
-            logger.info("lead alert skipped: DISCORD_BOT_TOKEN / DISCORD_CHANNEL_ID not set")
+            logger.info("lead alert skipped: DISCORD_BOT_TOKEN / DISCORD_LEADS_CHANNEL_ID not set")
             return False
 
         response = httpx.post(

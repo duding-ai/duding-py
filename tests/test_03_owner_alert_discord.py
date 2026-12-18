@@ -54,7 +54,7 @@ def discord_calls(monkeypatch):
 @pytest.fixture()
 def discord_env(monkeypatch):
     monkeypatch.setenv("DISCORD_BOT_TOKEN", FAKE_TOKEN)
-    monkeypatch.setenv("DISCORD_CHANNEL_ID", "123456789")
+    monkeypatch.setenv("DISCORD_LEADS_CHANNEL_ID", "123456789")
 
 
 @pytest.fixture(autouse=True)
@@ -228,3 +228,14 @@ def test_honeypot_submissions_send_no_alert(discord_env, discord_calls):
     client = TestClient(app_module.app)
     client.post("/lead", data={**FORM, "hp_website": "bot"}, follow_redirects=False)
     assert discord_calls == []
+
+
+def test_never_falls_back_to_public_chkd_channel(monkeypatch):
+    """Only DISCORD_LEADS_CHANNEL_ID may be used; the CHKD community channel must never receive lead alerts."""
+    calls = []
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setenv("DISCORD_BOT_TOKEN", FAKE_TOKEN)
+    monkeypatch.setenv("DISCORD_CHANNEL_ID", "999999999")
+    monkeypatch.delenv("DISCORD_LEADS_CHANNEL_ID", raising=False)
+    assert lead_alerts.post_lead_alert("Jane", "Acme", 50, "warm") is False
+    assert calls == []
