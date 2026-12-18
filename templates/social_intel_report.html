@@ -33,6 +33,10 @@
     </div>
   </header>
 
+  {% if analysis and analysis.get('_sample_data') %}
+  <div class="banner danger" style="background:#fef3c7;color:#92400e;">Sample data: no live competitor posts were available, so this report is general ideas for this kind of business, not real competitor results.</div>
+  {% endif %}
+
   {% if analysis %}
 
   <div class="card card-body" style="margin-bottom:20px;">

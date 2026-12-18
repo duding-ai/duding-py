@@ -571,6 +571,11 @@ def run_weekly_intelligence(client_id: int) -> Dict[str, Any]:
     from db import SessionLocal
     from models.social_intelligence_report import SocialIntelligenceReport
 
+    # Any client other than Get CHKD runs through the generic, profile-driven engine.
+    from services import client_engine
+    if client_engine.is_generic_client(client_id):
+        return client_engine.run_client_intelligence(client_id)
+
     # Monday of current week
     today    = datetime.now(timezone.utc).date()
     week_of  = today - timedelta(days=today.weekday())

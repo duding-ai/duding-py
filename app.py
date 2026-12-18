@@ -61,6 +61,7 @@ from models.retainer_client import RetainerClient
 from models.chkd_email import ChkdEmail
 from models.chkd_ai_usage import ChkdAiUsage
 from models.client import Client
+from models.client_brand_profile import ClientBrandProfile
 from models.social_intelligence_report import SocialIntelligenceReport
 from models.content_piece import ContentPiece
 from models.content_video import ContentVideo
@@ -240,6 +241,9 @@ def _force_https(url: str) -> str:
     return url
 
 Base.metadata.create_all(bind=engine)
+# Brand profile table for the per-client content engine (idempotent; checkfirst).
+from services.client_engine import ensure_profile_table as _ensure_profile_table
+_ensure_profile_table(engine)
 
 # Custom Jinja2 filters
 import json as _json_mod
@@ -3764,6 +3768,61 @@ async def client_create(
     return RedirectResponse(f"/dashboard/clients/{c.id}", status_code=303)
 
 
+def _brand_engine_ctx(db: Session, client: Client) -> dict:
+    """Template data for the per-client Brand profile / content / trend panel."""
+    import json as _json
+    from services import client_engine as _ce
+
+    row = _ce.get_profile(db, client.id)
+    week_of = _ce._monday()
+    latest_report = (
+        db.query(SocialIntelligenceReport)
+        .filter(SocialIntelligenceReport.client_id == client.id)
+        .order_by(SocialIntelligenceReport.week_of.desc())
+        .first()
+    )
+    analysis = None
+    if latest_report and latest_report.analysis:
+        try:
+            analysis = _json.loads(latest_report.analysis)
+        except ValueError:
+            analysis = None
+    return {
+        "brand": _ce.profile_view(client, row),
+        "brand_saved": row is not None,
+        "brand_competitors_text": _ce.competitors_to_text(row.competitors if row else None),
+        "brand_platforms_text": (row.platforms if row and row.platforms else ""),
+        "brand_color_value": (row.brand_color if row and row.brand_color else ""),
+        "brand_content_week_of": week_of,
+        "brand_content_pieces": (
+            db.query(ContentPiece)
+            .filter(ContentPiece.client_id == client.id, ContentPiece.week_of == week_of)
+            .order_by(ContentPiece.id.asc())
+            .all()
+        ),
+        "brand_latest_report": latest_report,
+        "brand_latest_analysis": analysis,
+    }
+
+
+@app.post("/dashboard/clients/{client_id}/brand-profile")
+async def brand_profile_save(request: Request, client_id: int, db: Session = Depends(get_db)):
+    if not request.session.get("user_id"):
+        raise HTTPException(status_code=403)
+
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404)
+    from services import client_engine as _ce
+    if _ce.is_chkd_domain(client.domain):
+        # Get CHKD keeps its own built-in profile.
+        raise HTTPException(status_code=400, detail="Get CHKD uses its built-in profile")
+
+    form = await request.form()
+    _ce.save_profile(db, client_id, dict(form))
+    return RedirectResponse(f"/dashboard/clients/{client_id}?saved=1#brand-engine", status_code=303)
+
+
 @app.get("/dashboard/clients/{client_id}", response_class=HTMLResponse)
 async def client_detail(request: Request, client_id: int, db: Session = Depends(get_db)):
     if not request.session.get("user_id"):
@@ -3853,6 +3912,7 @@ async def client_detail(request: Request, client_id: int, db: Session = Depends(
         if client.external_id:
             build = db.query(Build).filter(Build.build_id == client.external_id).first()
         ctx["build"] = build
+        ctx.update(_brand_engine_ctx(db, client))
         return templates.TemplateResponse("client_detail_install.html", ctx)
 
     if client.type == "retainer":
@@ -3865,6 +3925,7 @@ async def client_detail(request: Request, client_id: int, db: Session = Depends(
             except (ValueError, TypeError):
                 pass
         ctx["retainer"] = rc
+        ctx.update(_brand_engine_ctx(db, client))
         return templates.TemplateResponse("client_detail_retainer.html", ctx)
 
     raise HTTPException(status_code=400, detail=f"Unknown client type: {client.type}")
@@ -4000,9 +4061,17 @@ async def content_download(
         raise HTTPException(status_code=404, detail="Slide not found")
 
     import base64 as _b64
+    import re as _re
     png_bytes = _b64.b64decode(images[slide])
-    safe_title = (piece.title or "chkd").replace(" ", "_").lower()[:30]
-    filename   = f"chkd_{safe_title}_slide{slide + 1}.png"
+    _client = db.query(Client).filter(Client.id == client_id).first()
+    if _client and (_client.domain or "").strip().lower() != "getchkd.app":
+        prefix = _re.sub(r"[^a-z0-9]+", "_", (_client.name or "client").lower()).strip("_")[:24] or "client"
+        safe_title = _re.sub(r"[^a-z0-9_]+", "", (piece.title or prefix).replace(" ", "_").lower())[:30] or "piece"
+        filename   = f"{prefix}_{safe_title}_slide{slide + 1}.png"
+    else:
+        # Get CHKD: filename logic unchanged.
+        safe_title = (piece.title or "chkd").replace(" ", "_").lower()[:30]
+        filename   = f"chkd_{safe_title}_slide{slide + 1}.png"
     return Response(
         content=png_bytes,
         media_type="image/png",

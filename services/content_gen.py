@@ -700,6 +700,11 @@ def run_weekly_content_gen(client_id: int, intel_report: Optional[Dict] = None) 
     from db import SessionLocal
     from models.content_piece import ContentPiece
 
+    # Any client other than Get CHKD runs through the generic, profile-driven engine.
+    from services import client_engine
+    if client_engine.is_generic_client(client_id):
+        return client_engine.run_client_content(client_id, intel_report)
+
     today   = datetime.now(timezone.utc).date()
     week_of = today - timedelta(days=today.weekday())
 

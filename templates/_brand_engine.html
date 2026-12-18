@@ -1,0 +1,115 @@
+{# Brand profile + content + trend research panel. Included on install/retainer client pages. #}
+<section id="brand-engine" style="margin-top:40px;">
+  <h2 style="font-size:20px;font-weight:800;margin:0 0 6px;">Brand growth</h2>
+  <p class="muted" style="margin:0 0 20px;">Fill in the brand profile, then generate this week's content and trend research. Everything is a draft for you to approve. Nothing posts automatically.</p>
+
+  {% if request.query_params.get('saved') %}
+  <div class="banner success">Brand profile saved.</div>
+  {% endif %}
+  {% if request.query_params.get('running') %}
+  <div class="banner success">Running now. Refresh this page in a minute or two.</div>
+  {% endif %}
+
+  <div class="card" style="padding:20px 24px;margin-bottom:24px;">
+    <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;">Brand profile</h3>
+    <form method="POST" action="/dashboard/clients/{{ client.id }}/brand-profile">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;">
+        <label style="font-size:12px;font-weight:600;">Business name
+          <input type="text" name="business_name" value="{{ brand.business_name }}" maxlength="120" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">Website
+          <input type="text" name="website_url" value="{{ brand.website_url or '' }}" placeholder="https://theirsite.com" maxlength="300" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">What kind of business
+          <input type="text" name="category" value="{{ brand.category }}" placeholder="plumbing, roofing, handmade candles" maxlength="80" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">City or service area
+          <input type="text" name="city" value="{{ brand.city }}" maxlength="80" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">Main offer (their words)
+          <input type="text" name="offer" value="{{ brand.offer }}" maxlength="400" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">Call to action
+          <input type="text" name="cta" value="{{ brand.cta }}" placeholder="Call for a free quote" maxlength="120" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">Voice notes (how the owner talks)
+          <textarea name="voice_notes" rows="3" maxlength="600" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">{{ brand.voice_notes }}</textarea>
+        </label>
+        <label style="font-size:12px;font-weight:600;">Competitors (one per line, like tiktok:handle)
+          <textarea name="competitors" rows="3" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">{{ brand_competitors_text }}</textarea>
+        </label>
+        <label style="font-size:12px;font-weight:600;">Platforms (instagram, tiktok, facebook)
+          <input type="text" name="platforms" value="{{ brand_platforms_text }}" maxlength="60" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+        <label style="font-size:12px;font-weight:600;">Brand color (#RRGGBB, optional)
+          <input type="text" name="brand_color" value="{{ brand_color_value }}" placeholder="#1f2937" maxlength="7" style="width:100%;margin-top:4px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+        </label>
+      </div>
+      <div style="margin-top:16px;">
+        <button type="submit" class="btn btn-secondary">Save brand profile</button>
+      </div>
+    </form>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;">
+    <form method="POST" action="/dashboard/clients/{{ client.id }}/social-intelligence/run">
+      <button type="submit" class="btn btn-secondary">Run trend research</button>
+    </form>
+    <form method="POST" action="/dashboard/clients/{{ client.id }}/content/run">
+      <button type="submit" class="btn btn-primary">Generate this week's content</button>
+    </form>
+  </div>
+  {% if not brand_saved %}
+  <p class="muted" style="margin:-12px 0 24px;font-size:12px;">No profile saved yet. The buttons will use the client name and domain only, so save the profile first for better results.</p>
+  {% endif %}
+
+  {% if brand_latest_report %}
+  <div class="card" style="padding:20px 24px;margin-bottom:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="font-size:15px;font-weight:700;margin:0;">Trend research, week of {{ brand_latest_report.week_of.strftime('%b %d, %Y') }}</h3>
+      <a href="/dashboard/clients/{{ client.id }}/social-intelligence/{{ brand_latest_report.id }}" class="btn btn-ghost" style="font-size:12px;">Full report</a>
+    </div>
+    {% if brand_latest_analysis and brand_latest_analysis.get('_sample_data') %}
+    <p style="font-size:12px;font-weight:700;color:#92400e;margin:0 0 10px;">Sample data: no live competitor posts were available, so these are general ideas for this kind of business.</p>
+    {% endif %}
+    {% if brand_latest_analysis %}
+    <ul style="margin:0;padding-left:18px;font-size:13px;">
+      {% for h in brand_latest_analysis.get('top_hooks', [])[:5] %}<li>{{ h }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;">
+    This week's content{% if brand_content_pieces %} ({{ brand_content_pieces | length }}){% endif %}
+    <span class="muted" style="font-weight:400;font-size:12px;">week of {{ brand_content_week_of.strftime('%b %d, %Y') }}</span>
+  </h3>
+  {% if brand_content_pieces %}
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+    {% for piece in brand_content_pieces %}
+    <div class="card" style="padding:0;overflow:hidden;{% if piece.status == 'approved' %}border-color:#10b981;{% endif %}">
+      {% if piece.image_data %}
+      <img src="data:image/png;base64,{{ (piece.image_data | fromjson)[0] }}" alt="{{ piece.title }}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;">
+      {% else %}
+      <div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#f3f4f6;color:#6b7280;font-size:12px;text-align:center;padding:12px;">Image not rendered. Click Generate to retry.</div>
+      {% endif %}
+      <div style="padding:12px 14px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#6b7280;">{{ piece.content_type | replace('_', ' ') }}</div>
+        <div style="font-size:13px;font-weight:700;margin:4px 0;">{{ piece.title }}</div>
+        {% if piece.caption %}<div style="font-size:12px;color:#6b7280;max-height:54px;overflow:hidden;">{{ piece.caption | replace('\n', ' ') }}</div>{% endif %}
+      </div>
+      <div style="display:flex;gap:8px;padding:0 14px 14px;">
+        <form method="POST" action="/dashboard/clients/{{ client.id }}/content/{{ piece.id }}/approve" style="flex:1;">
+          <button type="submit" class="btn btn-secondary" style="width:100%;font-size:12px;padding:6px 10px;">{{ '✓ Approved' if piece.status == 'approved' else 'Approve' }}</button>
+        </form>
+        {% if piece.image_data %}
+        <a href="/dashboard/clients/{{ client.id }}/content/{{ piece.id }}/download" class="btn btn-ghost" style="font-size:12px;padding:6px 12px;">PNG</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Nothing generated yet this week.</p>
+  {% endif %}
+</section>
