@@ -2568,6 +2568,39 @@ async def dashboard(request: Request):
     )
 
 
+# ---------------------------------------------------------------------
+# WEEKLY REPORT (admin only) — see services/weekly_report.py
+# ---------------------------------------------------------------------
+
+
+@app.get("/dashboard/weekly-report")
+async def weekly_report_view(
+    request: Request, format: str = "html", db: Session = Depends(get_db)
+):
+    if not require_session(request):
+        return RedirectResponse(url="/login", status_code=303)
+    from services import weekly_report
+
+    report = weekly_report.build_weekly_report(db)
+    if format == "text":
+        return PlainTextResponse(weekly_report.render_text(report))
+    return HTMLResponse(weekly_report.render_html(report))
+
+
+@app.post("/dashboard/weekly-report/send")
+async def weekly_report_send(request: Request, db: Session = Depends(get_db)):
+    """Email the report to the owner. Only does anything if WEEKLY_REPORT_ENABLED=1."""
+    if not require_session(request):
+        return RedirectResponse(url="/login", status_code=303)
+    from services import weekly_report
+
+    if not weekly_report.email_enabled():
+        return JSONResponse(
+            {"sent": False, "reason": "WEEKLY_REPORT_ENABLED is not set to 1"}, status_code=200
+        )
+    return JSONResponse({"sent": bool(weekly_report.send_weekly_report(db))})
+
+
 @app.get("/automation", response_class=HTMLResponse)
 async def automation(request: Request):
     user_id = require_session(request)
