@@ -32,6 +32,8 @@ from fastapi.responses import (
     StreamingResponse,
     JSONResponse,
     PlainTextResponse,
+    FileResponse,
+    Response,
 )
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -84,12 +86,48 @@ from schemas import LeadCreate, LeadRead, LeadEventRead
 # ---------------------------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
-app = FastAPI()
+
+
+def _docs_enabled() -> bool:
+    """Interactive API docs (/docs, /redoc, /openapi.json) are OFF unless ENABLE_DOCS=1."""
+    return os.getenv("ENABLE_DOCS", "").strip() == "1"
+
+
+def _docs_kwargs() -> dict:
+    if _docs_enabled():
+        return {}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+app = FastAPI(**_docs_kwargs())
 
 
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+_ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Disallow: /dashboard\n"
+    "Disallow: /automation\n"
+    "Disallow: /login\n"
+    "Disallow: /builder/summary\n"
+    "Disallow: /debug\n"
+)
+
+
+@app.get("/robots.txt", include_in_schema=False)
+async def robots_txt():
+    return PlainTextResponse(_ROBOTS_TXT)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon_ico():
+    icon = BASE_DIR / "static" / "favicon.ico"
+    if icon.is_file():
+        return FileResponse(str(icon), media_type="image/x-icon")
+    return Response(status_code=204)
 
 
 @app.get("/tiktokiK8PqCQZ0vSp5KACZcHx5gKAfr4fxJ0p.txt")
@@ -161,6 +199,45 @@ async def rate_limit_unknown_paths(request: Request, call_next):
         if len(hits) > _UNKNOWN_PATH_LIMIT:
             return JSONResponse({"detail": "Too Many Requests"}, status_code=429)
     return await call_next(request)
+
+
+class ForwardedProtoMiddleware:
+    """Trust X-Forwarded-Proto from the hosting proxy (Railway).
+
+    Behind the proxy the app itself speaks plain http, so without this every
+    absolute URL it builds (url_for, base_url, Stripe return URLs) says http://
+    even though visitors are on https://.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            for key, value in scope.get("headers", []):
+                if key == b"x-forwarded-proto":
+                    proto = value.decode("latin-1").split(",")[0].strip().lower()
+                    if proto in ("http", "https"):
+                        scope = dict(scope)
+                        if scope["type"] == "websocket":
+                            scope["scheme"] = "wss" if proto == "https" else "ws"
+                        else:
+                            scope["scheme"] = proto
+                    break
+        await self.app(scope, receive, send)
+
+
+# Added last on purpose: the last middleware added is the outermost one.
+app.add_middleware(ForwardedProtoMiddleware)
+
+
+def _force_https(url: str) -> str:
+    """Upgrade an http:// URL to https:// (leave localhost alone for dev)."""
+    if url.startswith("http://"):
+        host = urlparse(url).hostname or ""
+        if host not in ("localhost", "127.0.0.1", "::1"):
+            return "https://" + url[len("http://"):]
+    return url
 
 Base.metadata.create_all(bind=engine)
 
@@ -1501,16 +1578,16 @@ async def builder_deposit_start(
 
     base_url = str(request.base_url).rstrip("/")
 
-    success_url = STRIPE_SUCCESS_URL or str(
+    success_url = _force_https(STRIPE_SUCCESS_URL or str(
         request.url_for(
             "builder_summary", build_id=build.build_id
         ).include_query_params(paid=1)
-    )
-    cancel_url = STRIPE_CANCEL_URL or str(
+    ))
+    cancel_url = _force_https(STRIPE_CANCEL_URL or str(
         request.url_for(
             "builder_summary", build_id=build.build_id
         ).include_query_params(canceled=1)
-    )
+    ))
 
     # Create Checkout Session for the deposit
     try:
@@ -1900,7 +1977,10 @@ async def outreach_prospect_email(request: Request, prospect_id: int, db: Sessio
 
 @app.post("/dashboard/outreach/run")
 async def run_outreach(
-    request: Request, targets: str = Form(""), db: Session = Depends(get_db)
+    request: Request,
+    background_tasks: BackgroundTasks,
+    targets: str = Form(""),
+    db: Session = Depends(get_db),
 ):
     user_id = require_session(request)
     if not user_id:
@@ -1944,7 +2024,8 @@ async def run_outreach(
         db.flush()
 
         if not is_generic:
-            send_email(prospect.email, subject, body)
+            # sent after the response, so the page does not wait on Resend
+            background_tasks.add_task(send_email, to_email, subject, body)
 
         db.add(
             OutreachActivity(
@@ -2014,6 +2095,7 @@ async def update_outreach_status(
 async def send_pending_prospect(
     request: Request,
     prospect_id: int,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     """Send email for a 'pending_review' prospect that was held due to a generic email address."""
@@ -2023,7 +2105,9 @@ async def send_pending_prospect(
 
     prospect = db.query(OutreachProspect).filter(OutreachProspect.id == prospect_id).first()
     if prospect and prospect.last_message:
-        send_email(prospect.email, prospect.last_email_subject or "", prospect.last_message)
+        background_tasks.add_task(
+            send_email, prospect.email, prospect.last_email_subject or "", prospect.last_message
+        )
         prospect.status = "outreach_pending"
         prospect.last_contacted_at = datetime.now(timezone.utc)
         prospect.next_follow_up_at = datetime.now(timezone.utc) + timedelta(days=3)
@@ -2343,6 +2427,7 @@ async def retainer_onboard_post(
     request: Request,
     build_id: str,
     tier: str,
+    background_tasks: BackgroundTasks,
     ad_account_email: str = Form(""),
     social_logins: str = Form(""),
     brand_assets_note: str = Form(""),
@@ -2366,7 +2451,8 @@ async def retainer_onboard_post(
     db.commit()
 
     tier_info = RETAINER_TIERS[tier]
-    send_email(
+    background_tasks.add_task(
+        send_email,
         ADMIN_NOTIFY_EMAIL,
         f"Retainer accepted — {rc.business_name or rc.email} ({tier_info['label']})",
         f"New retainer client onboarded.\n\n"
@@ -3252,7 +3338,7 @@ _CHKD_WAITLIST_IP_WINDOW = 3600  # 1h
 
 
 @app.post("/chkd/waitlist")
-async def chkd_waitlist_join(request: Request):
+async def chkd_waitlist_join(request: Request, background_tasks: BackgroundTasks):
     """
     Adds an email to the waitlist (Supabase, service key — bypasses the
     select-blocked RLS the same way the insert-allowed policy does for
@@ -3339,7 +3425,8 @@ async def chkd_waitlist_join(request: Request):
             "Tommy"
         )
         from services.chkd import CHKD_FROM_EMAIL, _chkd_resend_key
-        send_email(
+        background_tasks.add_task(
+            send_email,
             email, subject, body,
             from_name="Tommy", from_email=CHKD_FROM_EMAIL,
             api_key=_chkd_resend_key(),

@@ -167,7 +167,7 @@
             <a class="btn btn-secondary btn-small" href="/login">Admin login</a>
 
             {% if not build.deposit_paid %}
-            <form method="post" action="{{ url_for('builder_deposit_start', build_id=build.build_id) }}">
+            <form method="post" action="/builder/deposit/{{ build.build_id }}">
                 <button class="btn btn-primary" type="submit">Pay $500 deposit via Stripe</button>
             </form>
             {% else %}
