@@ -1769,6 +1769,11 @@ async def submit_lead(request: Request, background_tasks: BackgroundTasks):
         except Exception:
             pass
 
+    # Owner alert in Discord (name, business, score, tier only — no email/phone).
+    # Runs after the response; silently skipped if Discord is not configured.
+    from services.lead_alerts import post_lead_alert
+    background_tasks.add_task(post_lead_alert, name, business, score, tier)
+
     if email:
         admin_subj = "New Duding lead"
         admin_body = (
