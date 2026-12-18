@@ -85,3 +85,17 @@ def test_lead_submission_still_saves(client):
         follow_redirects=False,
     )
     assert r.status_code == 303
+
+
+def test_public_pages_never_name_get_chkd(client):
+    for path in ("/", "/privacy", "/terms"):
+        assert "chkd" not in client.get(path).text.lower(), path
+
+
+def test_homepage_shows_both_jobs_and_stays_honest(client):
+    text = client.get("/").text
+    assert "Turn a no-name business into the name people call." in text
+    assert "Never lose a lead" in text
+    assert "Get chosen" in text
+    assert "Starts after your pilot" in text
+    assert "we do not promise results" in text.lower()
