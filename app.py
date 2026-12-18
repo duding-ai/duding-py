@@ -476,6 +476,15 @@ def _score_lead(
     elif "Less" in c:
         score += 5
         notes.append("Cadence: low")
+    elif "30+" in c:
+        score += 15
+        notes.append("Inquiries: 30+/month")
+    elif "10-30" in c:
+        score += 10
+        notes.append("Inquiries: 10-30/month")
+    elif "under 10" in c:
+        score += 5
+        notes.append("Inquiries: under 10/month")
     else:
         notes.append("Cadence: unknown")
 
@@ -489,6 +498,15 @@ def _score_lead(
     elif "6+" in r:
         score += 2
         notes.append("Recent: dormant")
+    elif "next day" in r:
+        score += 15
+        notes.append("Reply speed: next day or later")
+    elif "same day" in r:
+        score += 8
+        notes.append("Reply speed: same day")
+    elif "within an hour" in r:
+        score += 2
+        notes.append("Reply speed: within an hour")
     else:
         notes.append("Recent: unknown")
 

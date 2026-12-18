@@ -3,242 +3,203 @@
 {% block title %}Duding — Lead Intake for Trade Businesses{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/landing-fix.css" />
+<link rel="stylesheet" href="/static/css/home.css?v=1" />
 {% endblock %}
 
 {% block content %}
 
 <!-- ═══════════════════════════ HERO ═══════════════════════════ -->
 <section class="hero">
-  <div class="wrap">
-    <div class="hero-grid">
+  <div class="wrap hero-grid">
 
-      <div class="hero-copy">
-        <p class="kicker">Lead Intake OS · For Trade Businesses</p>
-        <h1 class="headline">Answer every web inquiry the moment it comes in.</h1>
-        <p class="hero-sub">When someone fills out the form on your website, Duding emails them back right away, scores the lead, and alerts you. Every lead shows up in one dashboard.</p>
+    <div class="hero-copy">
+      <h1 class="headline">Answer every web inquiry the moment it comes in.</h1>
+      <p class="hero-sub">When someone fills out the form on your website, Duding emails them back right away, scores the lead, and alerts you. Every lead shows up in one dashboard.</p>
 
-        <div class="hero-actions cta-row">
-          <a class="btn btn-primary btn-wide hero-cta" href="#apply">Start with a free 30-day pilot</a>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg" href="#apply">Start with a free 30-day pilot</a>
+        <a class="text-link" href="#how">See how it works</a>
+      </div>
+
+      <ul class="hero-points">
+        <li>Instant email reply</li>
+        <li>Lead scoring</li>
+        <li>Owner alert</li>
+      </ul>
+    </div>
+
+    <div class="stage" role="img" aria-label="Example: a new lead scored hot, with an automatic reply already sent, and Duey the sloth mascot.">
+      <img class="stage-mascot" src="/static/img/duey-stage.webp" alt="" width="457" height="889" />
+
+      <div class="mock mock-lead">
+        <div class="mock-head">
+          <span>New lead</span>
+          <span class="mock-tag">Example</span>
         </div>
-
-        <div class="hero-chips" style="margin-top:16px;">
-          <span class="chip">Instant email reply</span>
-          <span class="chip">Lead scoring</span>
-          <span class="chip">Owner alert</span>
+        <div class="mock-lead-row">
+          <span class="avatar">DM</span>
+          <span class="mock-who">
+            <strong>Dana M.</strong>
+            <small>Water heater leaking</small>
+          </span>
+          <span class="tier tier-hot">Hot</span>
+        </div>
+        <div class="mock-status">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Reply sent by email
         </div>
       </div>
 
-      <div class="hero-figure">
-        <img class="mascot" src="/static/img/duey-cutout.webp" alt="Duey mascot" />
+      <div class="mock mock-list">
+        <div class="mock-head"><span>Your leads, best first</span></div>
+        <div class="mock-item"><span>Dana M.</span><span class="tier tier-hot">Hot</span></div>
+        <div class="mock-item"><span>Chris P.</span><span class="tier tier-warm">Warm</span></div>
+        <div class="mock-item"><span>Sam L.</span><span class="tier tier-cold">Cold</span></div>
       </div>
-
     </div>
-  </div>
-</section>
 
-<!-- ═══════════════════════════ WHAT IT DOES TODAY ═══════════════════════════ -->
-<section class="section section-alt">
-  <div class="wrap">
-    <div class="section-grid">
-
-      <div class="section-copy">
-        <p class="section-kicker">What it does today</p>
-        <h2 class="section-title">One job: don't let a web inquiry sit.</h2>
-        <p class="section-text">Most trade businesses lose jobs because the first reply is slow. Duding handles the first reply and the sorting, so you can spend your time on the leads worth calling.</p>
-      </div>
-
-      <div class="section-list" style="padding-top:8px;">
-        <ul>
-          <li>Every web form submission gets an instant email reply</li>
-          <li>Every lead is scored hot, warm, or cold</li>
-          <li>You get an alert when a new lead comes in</li>
-          <li>All leads are in one admin dashboard</li>
-        </ul>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- ═══════════════════════════ CORE FEATURES ═══════════════════════════ -->
-<section class="section">
-  <div class="wrap">
-    <p class="section-kicker">What you get</p>
-    <h2 class="section-title">Three things, working today.</h2>
-
-    <div class="feature-grid">
-
-      <div class="feature-card">
-        <h3>Instant email reply</h3>
-        <p class="section-text-small">Whoever fills out your form gets an email back right away, so they know you got it. Replies go out when the person gives an email address.</p>
-      </div>
-
-      <div class="feature-card">
-        <h3>Lead scoring</h3>
-        <p class="section-text-small">Each lead is scored from the answers they give and labeled hot, warm, or cold. You see the best leads first.</p>
-      </div>
-
-      <div class="feature-card">
-        <h3>Owner alert + dashboard</h3>
-        <p class="section-text-small">You get an email alert for each new lead. Every lead, with its score and details, is listed in the admin dashboard.</p>
-      </div>
-
-    </div>
   </div>
 </section>
 
 <!-- ═══════════════════════════ HOW IT WORKS ═══════════════════════════ -->
-<section class="section section-alt">
+<section class="section section-alt" id="how">
   <div class="wrap">
-    <p class="section-kicker">How it works</p>
-    <h2 class="section-title">From form to follow-up in three steps.</h2>
-
-    <div class="three-step-grid">
-
-      <div class="step-card">
-        <span class="step-label">Step 1</span>
-        <h3>Someone fills out the form</h3>
-        <p class="section-text-small">A customer sends an inquiry through the web form.</p>
-      </div>
-
-      <div class="step-card">
-        <span class="step-label">Step 2</span>
-        <h3>Duding replies and scores it</h3>
-        <p class="section-text-small">They get an email reply right away. The lead is scored and saved.</p>
-      </div>
-
-      <div class="step-card">
-        <span class="step-label">Step 3</span>
-        <h3>You get the alert</h3>
-        <p class="section-text-small">You are notified and can see the lead, its score, and its details in the dashboard.</p>
-      </div>
-
+    <div class="section-head">
+      <h2 class="section-title">One job: don't let a web inquiry sit.</h2>
+      <p class="section-text">Most trade businesses lose jobs because the first reply is slow. Duding handles the first reply and the sorting, so you can spend your time on the leads worth calling.</p>
     </div>
+
+    <ol class="steps">
+      <li class="step">
+        <span class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7.5l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <h3>They get an instant reply</h3>
+        <p>Whoever fills out your form gets an email back right away, so they know you got it. Replies go out when the person gives an email address.</p>
+      </li>
+      <li class="step">
+        <span class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <h3>Every lead gets scored</h3>
+        <p>Each lead is scored from the answers they give and labeled hot, warm, or cold. You see the best leads first.</p>
+      </li>
+      <li class="step">
+        <span class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 17h12l-1.5-2v-4.5a4.5 4.5 0 10-9 0V15L6 17zM10 20h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <h3>You get the alert</h3>
+        <p>You get an email alert for each new lead. Every lead, with its score and details, is in your dashboard.</p>
+      </li>
+    </ol>
   </div>
 </section>
 
-<!-- ═══════════════════════════ WHO THIS IS FOR ═══════════════════════════ -->
+<!-- ═══════════════════════════ WHO IT'S FOR ═══════════════════════════ -->
 <section class="section">
-  <div class="wrap">
-    <p class="section-kicker">Who this is for</p>
-    <h2 class="section-title">A fit if this sounds like you.</h2>
+  <div class="wrap fit-grid">
 
-    <div class="pill-grid">
-
-      <div class="pill-list">
-        <p class="section-text" style="margin-bottom:10px;">Duding is built for trade businesses that:</p>
-        <ul>
-          <li>Get inquiries through a website form</li>
-          <li>Reply late because the owner is on a job</li>
-          <li>Want to know which leads are worth a call first</li>
-        </ul>
-      </div>
-
-      <div class="pill-callout">
-        <p class="pill-tag">What it does not do yet</p>
-        <p style="margin:0;font-size:13px;color:#374151;line-height:1.6;">Duding works on web form inquiries only. Phone and text are not covered, and it does not take payments or book jobs for you.</p>
-      </div>
-
+    <div>
+      <h2 class="section-title">A fit if this sounds like you.</h2>
+      <p class="section-text">Duding is built for trade businesses that:</p>
+      <ul class="checks">
+        <li>Get inquiries through a website form</li>
+        <li>Reply late because the owner is on a job</li>
+        <li>Want to know which leads are worth a call first</li>
+      </ul>
     </div>
+
+    <aside class="notyet">
+      <h3>What it does not do yet</h3>
+      <p>Duding works on web form inquiries only. Phone and text are not covered, and it does not take payments or book jobs for you.</p>
+    </aside>
+
   </div>
 </section>
 
 <!-- ═══════════════════════════ PILOT ═══════════════════════════ -->
-<section class="section section-alt" id="pilot">
-  <div class="wrap">
-    <p class="section-kicker">Try it</p>
-    <h2 class="section-title">Start with a free 30-day pilot.</h2>
-    <p class="section-text">Run Duding on your web form for 30 days at no cost. If it helps you answer faster and sort leads better, we talk about what comes next. If not, you walk away.</p>
-    <div style="margin-top:14px;">
-      <a class="btn btn-primary btn-wide" href="#apply">Start with a free 30-day pilot</a>
+<section class="pilot" id="apply">
+  <div class="wrap pilot-grid" id="lead-form">
+
+    <div class="pilot-copy">
+      <h2>Start with a free 30&#8209;day pilot.</h2>
+      <p>Run Duding on your web form for 30 days at no cost. If it helps you answer faster and sort leads better, we talk about what comes next. If not, you walk away.</p>
+      <p class="pilot-note">Tell us about your business. You will get a confirmation email right away.</p>
     </div>
-  </div>
-</section>
 
-<!-- ═══════════════════════════ PILOT SIGN-UP FORM (posts to /lead) ═══════════════════════════ -->
-<section class="lead" id="apply">
-  <div class="wrap" id="lead-form">
+    <div class="pilot-card">
+      {% if thanks %}
+      <div class="banner success" role="status">Got it. Check your inbox for a confirmation email. We will follow up if it looks like a fit.</div>
+      {% elif error %}
+      <div class="banner danger" role="alert">Something went wrong. Please try again or email us directly.</div>
+      {% endif %}
 
-    {% if thanks %}
-    <div class="banner success">Got it. Check your inbox for a confirmation email. We will follow up if it looks like a fit.</div>
-    {% elif error %}
-    <div class="banner danger">Something went wrong. Please try again or email us directly.</div>
-    {% endif %}
+      <form class="lead-form" method="post" action="/lead">
+        <!-- Honeypot -->
+        <div class="honeypot" aria-hidden="true">
+          <input type="text" name="hp_website" tabindex="-1" autocomplete="off" />
+        </div>
 
-    <h2 class="lead-title">Start with a free 30-day pilot</h2>
-    <p class="lead-subtext">Tell us about your business. You will get a confirmation email right away.</p>
+        <div class="form-grid">
+          <div class="f">
+            <label for="lf-name">Your name</label>
+            <input id="lf-name" type="text" name="name" autocomplete="name" placeholder="Jane Smith" required />
+          </div>
+          <div class="f">
+            <label for="lf-business">Business name</label>
+            <input id="lf-business" type="text" name="business" autocomplete="organization" placeholder="Smith Plumbing LLC" required />
+          </div>
+          <div class="f">
+            <label for="lf-email">Email address</label>
+            <input id="lf-email" type="email" name="email" autocomplete="email" placeholder="you@yourco.com" required />
+          </div>
+          <div class="f">
+            <label for="lf-website">Website <span class="opt">optional</span></label>
+            <input id="lf-website" type="url" name="website" autocomplete="url" placeholder="https://yoursite.com" />
+          </div>
+          <div class="f">
+            <label for="lf-role">Your role</label>
+            <select id="lf-role" name="role">
+              <option value="">Select…</option>
+              <option value="Owner">Owner</option>
+              <option value="Manager">Manager</option>
+              <option value="Office / dispatcher">Office or dispatcher</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="lf-budget">Monthly ad or marketing spend</label>
+            <select id="lf-budget" name="budget">
+              <option value="">Select…</option>
+              <option value="$0–$5k">$0 – $5,000</option>
+              <option value="$5k–$20k">$5,000 – $20,000</option>
+              <option value="$20k–$100k">$20,000 – $100,000</option>
+              <option value="$100k+">$100,000+</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="lf-cadence">Web inquiries you get each month</label>
+            <select id="lf-cadence" name="cadence">
+              <option value="">Select…</option>
+              <option value="Inquiries: 30+ a month">30 or more</option>
+              <option value="Inquiries: 10-30 a month">10 to 30</option>
+              <option value="Inquiries: under 10 a month">Under 10</option>
+            </select>
+          </div>
+          <div class="f">
+            <label for="lf-recent">How fast do you reply today?</label>
+            <select id="lf-recent" name="recent">
+              <option value="">Select…</option>
+              <option value="Reply: next day or later">Next day or later</option>
+              <option value="Reply: same day">Same day</option>
+              <option value="Reply: within an hour">Within an hour</option>
+            </select>
+          </div>
+        </div>
 
-    <form class="lead-form" method="post" action="/lead">
-      <!-- Honeypot -->
-      <div class="honeypot" aria-hidden="true">
-        <input type="text" name="hp_website" tabindex="-1" autocomplete="off" />
-      </div>
-
-      <div class="lead-grid">
-        <div>
-          <label for="lf-name" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Your name *</label>
-          <input class="field" id="lf-name" type="text" name="name" placeholder="Jane Smith" required />
-        </div>
-        <div>
-          <label for="lf-business" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Business name *</label>
-          <input class="field" id="lf-business" type="text" name="business" placeholder="Smith Plumbing LLC" required />
-        </div>
-        <div>
-          <label for="lf-email" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Email address *</label>
-          <input class="field" id="lf-email" type="email" name="email" placeholder="you@yourco.com" required />
-        </div>
-        <div>
-          <label for="lf-website" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Website or social link</label>
-          <input class="field" id="lf-website" type="url" name="website" placeholder="https://yoursite.com" />
-        </div>
-        <div>
-          <label for="lf-role" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Your role</label>
-          <select class="field" id="lf-role" name="role" style="height:44px;">
-            <option value="">Select…</option>
-            <option value="Owner">Owner</option>
-            <option value="Founder">Founder</option>
-            <option value="CEO">CEO</option>
-            <option value="Marketing Manager">Marketing Manager</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div>
-          <label for="lf-budget" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Marketing budget / month</label>
-          <select class="field" id="lf-budget" name="budget" style="height:44px;">
-            <option value="">Select…</option>
-            <option value="$0–$5k">$0 – $5,000</option>
-            <option value="$5k–$20k">$5,000 – $20,000</option>
-            <option value="$20k–$100k">$20,000 – $100,000</option>
-            <option value="$100k+">$100,000+</option>
-          </select>
-        </div>
-        <div>
-          <label for="lf-cadence" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">How often do you post content?</label>
-          <select class="field" id="lf-cadence" name="cadence" style="height:44px;">
-            <option value="">Select…</option>
-            <option value="2–3x per week">2–3x per week</option>
-            <option value="Weekly">Weekly</option>
-            <option value="Less than weekly">Less than weekly</option>
-            <option value="Never">Never</option>
-          </select>
-        </div>
-        <div>
-          <label for="lf-recent" style="display:block;font-size:12px;font-weight:500;margin-bottom:4px;">Last time you ran a marketing campaign?</label>
-          <select class="field" id="lf-recent" name="recent" style="height:44px;">
-            <option value="">Select…</option>
-            <option value="Within 1 week">Within 1 week</option>
-            <option value="Within 2–6 weeks">Within 2–6 weeks</option>
-            <option value="6+ months ago">6+ months ago</option>
-            <option value="Never">Never</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="lead-actions">
-        <button class="btn btn-primary btn-wide" type="submit">Start my free pilot &rarr;</button>
-      </div>
-    </form>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Start my free pilot</button>
+      </form>
+    </div>
 
   </div>
 </section>

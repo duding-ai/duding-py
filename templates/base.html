@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>{% block title %}Duding — Create. Share. Scale.{% endblock %}</title>
+    <title>{% block title %}Duding — Lead Intake for Trade Businesses{% endblock %}</title>
 
     {# Global stylesheet is loaded on all pages EXCEPT when quote_mode=True #}
     {% if not quote_mode %}
@@ -20,15 +20,13 @@
         <div class="wrap nav">
             <a class="brand" href="/">
                 duding
-                <span class="brand-sub">operating system installs</span>
+                <span class="brand-sub">lead intake for trades</span>
             </a>
 
-            <nav class="nav-right">
-                {# Public link #}
-                <a class="link" href="/builder">Builder</a>
-
-                {# Admin-only links #}
+            <nav class="nav-right" aria-label="Main">
                 {% if request.session.get('user_id') %}
+                {# Admin-only links #}
+                <a class="link" href="/builder">Builder</a>
                 <a class="link" href="/dashboard">Dashboard</a>
                 <a class="link" href="/dashboard/outreach">Outreach</a>
                 <a class="link" href="/dashboard/retainer-clients">Retainers</a>
@@ -36,7 +34,7 @@
                 <a class="link" href="/automation">Automation</a>
                 <a class="btn btn-primary btn-small" href="/logout">Logout</a>
                 {% else %}
-                <a class="btn btn-primary btn-small" href="/login">Admin</a>
+                <a class="btn btn-primary btn-small" href="/#apply">Start free pilot</a>
                 {% endif %}
             </nav>
         </div>
@@ -47,11 +45,13 @@
     </main>
 
     <footer class="site-footer">
-        <div class="wrap">
-            <small>© Duding — create. share. scale.
-                &nbsp;·&nbsp; <a class="link" href="/privacy">Privacy Policy</a>
-                &nbsp;·&nbsp; <a class="link" href="/terms">Terms of Service</a>
-            </small>
+        <div class="wrap footer-row">
+            <span>© Duding</span>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Service</a>
+                {% if not request.session.get('user_id') %}<a href="/login">Admin login</a>{% endif %}
+            </nav>
         </div>
     </footer>
 </body>
